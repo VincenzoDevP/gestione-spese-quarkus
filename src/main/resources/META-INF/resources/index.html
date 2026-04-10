@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>💸 Gestione Spese</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --accent: #6c63ff;
+      --accent-hover: #857dff;
+      --danger: #ff4d6d;
+      --danger-hover: #ff6b85;
+      --text: #e8eaf0;
+      --muted: #8b8fa8;
+      --border: #2e3248;
+      --success: #22c55e;
+      --radius: 14px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #6c63ff, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p { color: var(--muted); margin-top: .4rem; font-size: .95rem; }
+
+    /* ── STATUS BAR ── */
+    #status-bar {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+      font-size: .85rem;
+      color: var(--muted);
+    }
+    #status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      transition: background .3s;
+    }
+    #status-dot.online { background: var(--success); }
+
+    /* ── LAYOUT ── */
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.8rem;
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 1.4rem;
+    }
+
+    /* ── FORM ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: .82rem;
+      color: var(--muted);
+      margin-bottom: .4rem;
+      font-weight: 500;
+    }
+    input, select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .7rem 1rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: .95rem;
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(108, 99, 255, .18);
+    }
+    select option { background: var(--surface2); }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .72rem 1.6rem;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, transform .1s, box-shadow .2s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      width: 100%;
+      justify-content: center;
+      margin-top: .5rem;
+    }
+    .btn-primary:hover { background: var(--accent-hover); box-shadow: 0 4px 20px rgba(108,99,255,.35); }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      padding: .35rem .8rem;
+      font-size: .82rem;
+    }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    /* ── TOTALE ── */
+    .totale-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #totale {
+      font-size: 2.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #6c63ff, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── LISTA SPESE ── */
+    #lista-spese {
+      display: flex;
+      flex-direction: column;
+      gap: .75rem;
+    }
+
+    .spesa-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      animation: fadeIn .3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .spesa-info { flex: 1; }
+    .spesa-desc {
+      font-weight: 600;
+      font-size: .97rem;
+      margin-bottom: .25rem;
+    }
+    .spesa-meta { display: flex; gap: .6rem; align-items: center; }
+    .badge {
+      font-size: .72rem;
+      padding: .2rem .65rem;
+      border-radius: 20px;
+      font-weight: 600;
+      background: rgba(108,99,255,.18);
+      color: #a78bfa;
+    }
+    .spesa-id { font-size: .72rem; color: var(--muted); }
+
+    .spesa-importo {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--success);
+      margin-right: 1.2rem;
+    }
+
+    /* ── EMPTY STATE ── */
+    #empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 2.5rem 0;
+    }
+    #empty-state span { font-size: 2.5rem; display: block; margin-bottom: .6rem; }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem; right: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: .8rem 1.4rem;
+      font-size: .9rem;
+      box-shadow: 0 8px 30px rgba(0,0,0,.5);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity .3s, transform .3s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { border-color: var(--success); color: var(--success); }
+    #toast.error   { border-color: var(--danger);  color: var(--danger); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 540px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>💸 Gestione Spese</h1>
+    <p>Tieni traccia di tutte le tue spese in un unico posto</p>
+  </header>
+
+  <div id="status-bar">
+    <div id="status-dot"></div>
+    <span id="status-text">Connessione al server...</span>
+  </div>
+
+  <div class="container">
+
+    <!-- TOTALE -->
+    <div class="card">
+      <div class="totale-box">
+        <div>
+          <h2>💰 Totale Spese</h2>
+          <div id="totale">€ 0.00</div>
+        </div>
+        <div style="text-align:right; color: var(--muted); font-size:.85rem;">
+          <div id="num-spese">0 spese registrate</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FORM INSERIMENTO -->
+    <div class="card">
+      <h2>➕ Aggiungi una Spesa</h2>
+      <form id="form-spesa">
+        <div class="form-grid">
+          <div class="full">
+            <label for="descrizione">Descrizione</label>
+            <input id="descrizione" type="text" placeholder="Es. Spesa al supermercato" required />
+          </div>
+          <div>
+            <label for="importo">Importo (€)</label>
+            <input id="importo" type="number" step="0.01" min="0.01" placeholder="Es. 25.50" required />
+          </div>
+          <div>
+            <label for="categoria">Categoria</label>
+            <select id="categoria" required>
+              <option value="">-- Scegli categoria --</option>
+              <option>🍕 Cibo</option>
+              <option>🚗 Trasporti</option>
+              <option>🏠 Casa</option>
+              <option>👗 Abbigliamento</option>
+              <option>💊 Salute</option>
+              <option>🎮 Svago</option>
+              <option>📚 Istruzione</option>
+              <option>✈️ Viaggi</option>
+              <option>💼 Lavoro</option>
+              <option>🔧 Altro</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">➕ Aggiungi Spesa</button>
+      </form>
+    </div>
+
+    <!-- LISTA SPESE -->
+    <div class="card">
+      <h2>📋 Tutte le Spese</h2>
+      <div id="lista-spese">
+        <div id="empty-state">
+          <span>🧾</span>
+          Nessuna spesa ancora registrata.<br/>Aggiungine una qui sopra!
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TOAST NOTIFICA -->
+  <div id="toast"></div>
+
+  <script>
+    const API = '';
+
+    // ── UTILS ──────────────────────────────────────────────
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'show ' + type;
+      setTimeout(() => { t.className = ''; }, 3000);
+    }
+
+    function formatEuro(val) {
+      return '€ ' + parseFloat(val).toFixed(2);
+    }
+
+    // ── STATUS SERVER ───────────────────────────────────────
+    async function checkServer() {
+      try {
+        const res = await fetch(API + '/ping');
+        if (res.ok) {
+          document.getElementById('status-dot').classList.add('online');
+          document.getElementById('status-text').textContent = 'Server connesso ✓';
+        }
+      } catch {
+        document.getElementById('status-text').textContent = 'Server non raggiungibile — avvia Quarkus!';
+      }
+    }
+
+    // ── CARICA SPESE ────────────────────────────────────────
+    async function caricaSpese() {
+      try {
+        const res = await fetch(API + '/expenses');
+        const spese = await res.json();
+        renderSpese(spese);
+        aggiornaTotale();
+      } catch {
+        showToast('Impossibile caricare le spese', 'error');
+      }
+    }
+
+    // ── RENDER LISTA ─────────────────────────────────────────
+    function renderSpese(spese) {
+      const lista = document.getElementById('lista-spese');
+      const empty = document.getElementById('empty-state');
+      const numEl = document.getElementById('num-spese');
+
+      if (!spese || spese.length === 0) {
+        lista.innerHTML = '';
+        lista.appendChild(empty);
+        numEl.textContent = '0 spese registrate';
+        return;
+      }
+
+      numEl.textContent = spese.length + ' spese registrate';
+      lista.innerHTML = spese.map(s => `
+        <div class="spesa-item" id="spesa-${s.id}">
+          <div class="spesa-info">
+            <div class="spesa-desc">${s.descrizione}</div>
+            <div class="spesa-meta">
+              <span class="badge">${s.categoria}</span>
+              <span class="spesa-id">#${s.id}</span>
+            </div>
+          </div>
+          <div class="spesa-importo">${formatEuro(s.importo)}</div>
+          <button class="btn btn-danger" onclick="eliminaSpesa(${s.id})">🗑 Elimina</button>
+        </div>
+      `).join('');
+    }
+
+    // ── AGGIORNA TOTALE ──────────────────────────────────────
+    async function aggiornaTotale() {
+      try {
+        const res = await fetch(API + '/expenses/total');
+        const data = await res.json();
+        document.getElementById('totale').textContent = formatEuro(data.total);
+      } catch {
+        document.getElementById('totale').textContent = '€ --';
+      }
+    }
+
+    // ── AGGIUNGI SPESA ───────────────────────────────────────
+    document.getElementById('form-spesa').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const spesa = {
+        descrizione: document.getElementById('descrizione').value.trim(),
+        importo: parseFloat(document.getElementById('importo').value),
+        categoria: document.getElementById('categoria').value
+      };
+
+      try {
+        const res = await fetch(API + '/expenses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(spesa)
+        });
+
+        if (res.status === 201) {
+          showToast('✅ Spesa aggiunta!', 'success');
+          e.target.reset();
+          caricaSpese();
+        } else {
+          const err = await res.json();
+          showToast('❌ ' + (err.error || 'Dati non validi'), 'error');
+        }
+      } catch {
+        showToast('❌ Errore di connessione', 'error');
+      }
+    });
+
+    // ── ELIMINA SPESA ────────────────────────────────────────
+    async function eliminaSpesa(id) {
+      try {
+        const res = await fetch(API + '/expenses/' + id, { method: 'DELETE' });
+        if (res.status === 204) {
+          showToast('🗑 Spesa eliminata', 'success');
+          caricaSpese();
+        } else {
+          showToast('❌ Spesa non trovata', 'error');
+        }
+      } catch {
+        showToast('❌ Errore di connessione', 'error');
+      }
+    }
+
+    // ── INIT ─────────────────────────────────────────────────
+    checkServer();
+    caricaSpese();
+  </script>
+
+</body>
+</html>
