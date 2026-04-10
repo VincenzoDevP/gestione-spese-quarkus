@@ -1,17 +1,20 @@
-# Fase 1: Compilazione (Build)
-FROM maven:3.8.4-openjdk-17-slim AS build
-COPY . /usr/src/app
+# Fase 1: Build
+FROM eclipse-temurin:17-jdk AS build
 WORKDIR /usr/src/app
-# Compiliamo il progetto saltando i test per velocità
-RUN mvn package -DskipTests
 
-# Fase 2: Esecuzione (Run)
-FROM openjdk:17-jdk-slim
+COPY .mvn/ .mvn
+COPY mvnw pom.xml ./
+COPY src ./src
+
+RUN chmod +x mvnw
+RUN ./mvnw package -DskipTests
+
+# Fase 2: Run
+FROM eclipse-temurin:17-jre
 WORKDIR /deployments
-# Copiamo solo il necessario dalla fase di build
-COPY --from=build /usr/src/app/target/quarkus-app/ .
+
+COPY --from=build /usr/src/app/target/quarkus-app/ ./
 
 EXPOSE 8080
 
-# Comando di avvio che accetta la variabile d'ambiente PORT di Render
-CMD ["java", "-Dquarkus.http.port=8080", "-jar", "quarkus-run.jar"]
+CMD sh -c 'java -Dquarkus.http.host=0.0.0.0 -Dquarkus.http.port=${PORT:-8080} -jar quarkus-run.jar'
